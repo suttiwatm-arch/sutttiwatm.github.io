@@ -435,6 +435,10 @@ small,
   color: var(--muted-foreground);
 }
 
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -877,6 +881,85 @@ textarea.form-control {
   outline-offset: 2px;
 }
 
+@media (pointer: coarse) {
+  .btn,
+  .form-control,
+  .form-select {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .form-control,
+  .form-select {
+    font-size: max(16px, var(--font-size-normal));
+  }
+
+  .form-control[type=&quot;file&quot;]::file-selector-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .form-control-color[type=&quot;color&quot;] {
+    width: 44px;
+    height: 44px;
+  }
+
+  .form-control:is(
+    [type=&quot;date&quot;],
+    [type=&quot;datetime-local&quot;],
+    [type=&quot;month&quot;],
+    [type=&quot;time&quot;],
+    [type=&quot;week&quot;]
+  ) {
+    min-width: 0;
+    max-width: 100%;
+    padding-block: 8px;
+  }
+
+  .form-check {
+    min-height: 44px;
+    padding-inline: 15px;
+  }
+
+  .form-check-input {
+    position: relative;
+  }
+
+  .form-check-input::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    content: &quot;&quot;;
+    transform: translate(-50%, -50%);
+  }
+
+  .form-check-label {
+    display: inline-flex;
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+  }
+
+  .form-range {
+    height: 44px;
+    touch-action: pan-y;
+  }
+
+  .form-range::-webkit-slider-runnable-track {
+    height: 44px;
+  }
+
+  .form-range::-moz-range-track {
+    height: 44px;
+  }
+
+  .form-range::-webkit-slider-thumb {
+    margin-top: 12px;
+  }
+}
+
 svg {
   display: block;
   max-width: 100%;
@@ -924,6 +1007,9 @@ html&gt;body{padding:0}&lt;/style&gt;
     #star-map-planisphere .number-tools button{font:inherit;font-weight:750;color:var(--foreground);background:var(--background);border:1px solid var(--border);border-radius:8px;padding:7px 12px;cursor:pointer}
     #star-map-planisphere #point-labels circle{fill:#087fca;stroke:#fff;stroke-width:2}
     #star-map-planisphere #point-labels text{fill:#fff;font:800 11px ui-sans-serif,system-ui;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:#05537f;stroke-width:2px}
+    #star-map-planisphere .copyright-card{display:flex;align-items:center;justify-content:center;gap:10px;margin:3px auto 0;padding:8px 14px;max-width:max-content;border:1px solid #b98a27;border-radius:999px;background:linear-gradient(135deg,rgba(12,17,28,.96),rgba(34,27,12,.96));color:#f5d477;font-size:12px;line-height:1.35;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.22)}
+    #star-map-planisphere .copyright-mark{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border:1px solid #f5d477;border-radius:50%;font:800 9px/1 ui-sans-serif,system-ui;letter-spacing:.08em;color:#f5d477}
+    #star-map-planisphere .copyright-card strong{display:block;color:#fff2c5;font-size:13px}
   &lt;/style&gt;
   &lt;div class=&quot;controls&quot;&gt;
     &lt;label for=&quot;planisphere-rotation&quot;&gt;มุมหมุนวงใน&lt;/label&gt;
@@ -972,6 +1058,10 @@ html&gt;body{padding:0}&lt;/style&gt;
   &lt;div class=&quot;hint&quot;&gt;ลากวงกลมสีดำเพื่อหมุน หรือใช้แถบเลื่อน — วงเดือนและแผนที่กลุ่มดาวด้านล่างจะไม่หมุน&lt;/div&gt;
   &lt;div class=&quot;visible&quot;&gt;กลุ่มดาวในหน้าต่าง: &lt;b id=&quot;visible-constellations&quot;&gt;—&lt;/b&gt;&lt;/div&gt;
   &lt;div class=&quot;number-tools&quot;&gt;&lt;button id=&quot;toggle-point-labels&quot; type=&quot;button&quot; aria-pressed=&quot;true&quot;&gt;ซ่อนหมายเลขในหน้าต่าง&lt;/button&gt;&lt;/div&gt;
+  &lt;div class=&quot;copyright-card&quot; role=&quot;contentinfo&quot; aria-label=&quot;ข้อมูลลิขสิทธิ์&quot;&gt;
+    &lt;span class=&quot;copyright-mark&quot; aria-hidden=&quot;true&quot;&gt;SM&lt;br&gt;RU&lt;/span&gt;
+    &lt;span&gt;&lt;strong&gt;ลิขสิทธิ์ของ ผศ.ดร.สุทธิวัฒน์ หมาดหลี&lt;/strong&gt;มหาวิทยาลัยรามคำแหง · © 2026 สงวนลิขสิทธิ์&lt;/span&gt;
+  &lt;/div&gt;
   &lt;script&gt;
     (()=&gt;{
       const root=document.getElementById(&#x27;star-map-planisphere&#x27;);
@@ -1022,6 +1112,8 @@ html&gt;body{padding:0}&lt;/style&gt;
   let autoUpdateCleanup = null;
   let positionRequest = 0;
   let skipDelayUntil = 0;
+  let lastPointerWasTouch = false;
+  let pinnedByTouch = false;
 
   const getTrigger = (target) =&gt;
     target?.nodeType === Node.ELEMENT_NODE
@@ -1070,6 +1162,7 @@ html&gt;body{padding:0}&lt;/style&gt;
   };
   const closeTooltip = (activateSkipDelay = true) =&gt; {
     clearOpenTimeout();
+    pinnedByTouch = false;
     positionRequest += 1;
     autoUpdateCleanup?.();
     autoUpdateCleanup = null;
@@ -1176,7 +1269,40 @@ html&gt;body{padding:0}&lt;/style&gt;
     }
     requestOpen(trigger);
   };
+  const handlePointer = (event) =&gt; {
+    lastPointerWasTouch =
+      event.type === &quot;pointerdown&quot; &amp;&amp; event.pointerType === &quot;touch&quot;;
+  };
+  const handleTouchClick = (event) =&gt; {
+    const isTouch = event.pointerType === &quot;touch&quot; || lastPointerWasTouch;
+    lastPointerWasTouch = false;
+    if (!isTouch || event.detail === 0) {
+      return;
+    }
+    const trigger = getTrigger(event.target);
+    if (
+      trigger == null ||
+      !trigger.isConnected ||
+      getContent(trigger).length === 0 ||
+      (pinnedByTouch &amp;&amp; activeTrigger === trigger)
+    ) {
+      if (pinnedByTouch) {
+        closeTooltip();
+      }
+      return;
+    }
+    openTooltip(trigger);
+    pinnedByTouch = activeTrigger === trigger;
+    window.setTimeout(() =&gt; {
+      if (activeTrigger === trigger &amp;&amp; !trigger.isConnected) {
+        closeTooltip(false);
+      }
+    }, 0);
+  };
   const handleLeave = (event) =&gt; {
+    if (pinnedByTouch) {
+      return;
+    }
     const trigger = getTrigger(event.target);
     if (trigger == null || containsTarget(trigger, event.relatedTarget)) {
       return;
@@ -1197,6 +1323,7 @@ html&gt;body{padding:0}&lt;/style&gt;
     }
   };
   const handleContextMenu = (event) =&gt; {
+    lastPointerWasTouch = false;
     const trigger = getTrigger(event.target);
     if (activeTrigger === trigger || pendingTrigger === trigger) {
       closeTooltip();
@@ -1204,7 +1331,11 @@ html&gt;body{padding:0}&lt;/style&gt;
   };
   const destroy = () =&gt; {
     closeTooltip(false);
+    lastPointerWasTouch = false;
     document.removeEventListener(&quot;pointerover&quot;, handlePointerOpen);
+    document.removeEventListener(&quot;pointerdown&quot;, handlePointer);
+    document.removeEventListener(&quot;pointercancel&quot;, handlePointer);
+    document.removeEventListener(&quot;click&quot;, handleTouchClick);
     document.removeEventListener(&quot;pointerout&quot;, handleLeave);
     document.removeEventListener(&quot;focusin&quot;, handleFocusIn);
     document.removeEventListener(&quot;focusout&quot;, handleLeave);
@@ -1214,6 +1345,9 @@ html&gt;body{padding:0}&lt;/style&gt;
   };
 
   document.addEventListener(&quot;pointerover&quot;, handlePointerOpen);
+  document.addEventListener(&quot;pointerdown&quot;, handlePointer);
+  document.addEventListener(&quot;pointercancel&quot;, handlePointer);
+  document.addEventListener(&quot;click&quot;, handleTouchClick);
   document.addEventListener(&quot;pointerout&quot;, handleLeave);
   document.addEventListener(&quot;focusin&quot;, handleFocusIn);
   document.addEventListener(&quot;focusout&quot;, handleLeave);
